@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VC Meeting Portal — Public & Secure Access</title>
+  <title>Commetties 2027-28</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -177,6 +177,22 @@
       background: #059669;
     }
 
+    .delete-btn {
+      background: transparent;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 7px 14px;
+      margin-left: 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .delete-btn:hover {
+      background: #fef2f2;
+    }
+
     .participant-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -201,171 +217,16 @@
   <div class="container">
     <div class="header-banner">
       <div>
-        <h1>VC Meeting Portal</h1>
+        <h1>Commetties 2027-28</h1>
         <p>Host: Principal (principal@school.edu.in)</p>
       </div>
       <div class="nav-btns">
         <button onclick="switchView('public')">🌐 Public Join Board</button>
         <button onclick="checkAuthAndSwitch()">🔒 Principal Login (Create VC)</button>
+        <button onclick="logout()">Log out</button>
       </div>
     </div>
 
     <!-- VIEW 1: PUBLIC JOIN BOARD (Default View) -->
     <div id="publicView" class="card">
       <h2>Active Public Meetings (Join Mode)</h2>
-      <p style="font-size: 13px; color: #64748b;">Participants can view scheduled conferences, review agendas, and join Google Meet directly below.</p>
-      <div id="publicMeetingsList">
-        <p style="color: #94a3b8; font-style: italic;">No active meetings scheduled right now.</p>
-      </div>
-    </div>
-
-    <!-- VIEW 2: PASSWORD LOGIN FOR CREATION -->
-    <div id="loginView" class="card" style="display: none;">
-      <h2>Principal Authentication Required</h2>
-      <p style="font-size: 13px; color: #64748b;">Enter password to access meeting scheduler (Default Password: <strong>principal123</strong>)</p>
-      <label>Password:</label>
-      <input type="password" id="adminPassword" placeholder="Enter principal password" />
-      <button class="btn" onclick="verifyPassword()">Login to Scheduler</button>
-    </div>
-
-    <!-- VIEW 3: SECURE CREATION PAGE -->
-    <div id="creationView" class="card" style="display: none;">
-      <h2>Schedule Virtual Conference (Secure Mode)</h2>
-      <form id="vcForm">
-        <label>Creator Email (Host):</label>
-        <input type="text" value="Principal (principal@school.edu.in)" disabled />
-
-        <label>Meeting Title:</label>
-        <input type="text" id="title" placeholder="e.g., Staff Academic Review VC" required />
-
-        <label>Date & Time:</label>
-        <input type="datetime-local" id="scheduled_date" required />
-
-        <label>Google Meet Link (Optional / Auto-Generated):</label>
-        <input type="url" id="custom_meet_link" placeholder="https://meet.google.com/abc-defg-hij" />
-
-        <label>Participants Directory:</label>
-        <div id="participantList" class="participant-grid"></div>
-
-        <label>Agenda Points Area (Cell Area):</label>
-        <textarea id="agenda_points" placeholder="1. Discussion on Syllabus completion&#10;2. Examination schedule review"></textarea>
-
-        <button type="submit" class="btn">Publish Meeting to Public Board</button>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    const participantsDb = [
-      { name: "Mannau Layy", email: "mannaulayy@school.edu.in" },
-      { name: "Sushil Kumar", email: "sushil@school.edu.in" },
-      { name: "Pathak Ji", email: "pathak@school.edu.in" }
-    ];
-
-    // Store meetings in localStorage so they persist across tabs/refreshes
-    let meetings = JSON.parse(localStorage.getItem('vc_meetings') || '[]');
-
-    function switchView(view) {
-      document.getElementById('publicView').style.display = view === 'public' ? 'block' : 'none';
-      document.getElementById('loginView').style.display = view === 'login' ? 'block' : 'none';
-      document.getElementById('creationView').style.display = view === 'creation' ? 'block' : 'none';
-      if (view === 'public') renderPublicBoard();
-    }
-
-    function checkAuthAndSwitch() {
-      const isAuthed = sessionStorage.getItem('principal_authed');
-      if (isAuthed === 'true') {
-        switchView('creation');
-        loadParticipants();
-      } else {
-        switchView('login');
-      }
-    }
-
-    function verifyPassword() {
-      const pass = document.getElementById('adminPassword').value;
-      if (pass === 'principal123') {
-        sessionStorage.setItem('principal_authed', 'true');
-        switchView('creation');
-        loadParticipants();
-      } else {
-        alert('Incorrect password! Try "principal123".');
-      }
-    }
-
-    function loadParticipants() {
-      const container = document.getElementById('participantList');
-      container.innerHTML = '';
-      participantsDb.forEach(p => {
-        container.innerHTML += `
-          <div class="participant-card">
-            <input type="checkbox" value="${p.email}" data-name="${p.name}" class="p-check" checked>
-            <div>
-              <strong>${p.name}</strong><br/>
-              <span style="color:#64748b; font-size:11px;">${p.email}</span>
-            </div>
-          </div>
-        `;
-      });
-    }
-
-    document.getElementById('vcForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      
-      const checkedBoxes = document.querySelectorAll('.p-check:checked');
-      const attendees = Array.from(checkedBoxes).map(cb => ({
-        name: cb.getAttribute('data-name'),
-        email: cb.value,
-        status: 'PRESENT'
-      }));
-
-      const title = document.getElementById('title').value;
-      const scheduled_date = document.getElementById('scheduled_date').value;
-      const customLink = document.getElementById('custom_meet_link').value;
-      const agenda_points = document.getElementById('agenda_points').value;
-      const meetLink = customLink || `https://meet.google.com/vc-${Math.random().toString(36).substring(2, 7)}-${Math.random().toString(36).substring(2, 6)}`;
-
-      const newMeeting = {
-        id: 'meet-' + Date.now(),
-        title,
-        scheduled_date,
-        meet_link: meetLink,
-        agenda_points,
-        attendances: attendees
-      };
-
-      meetings.unshift(newMeeting);
-      localStorage.setItem('vc_meetings', JSON.stringify(meetings));
-
-      alert('Meeting published successfully to the Public Board!');
-      document.getElementById('vcForm').reset();
-      switchView('public');
-    });
-
-    function renderPublicBoard() {
-      const container = document.getElementById('publicMeetingsList');
-      if (meetings.length === 0) {
-        container.innerHTML = `<p style="color: #94a3b8; font-style: italic;">No active meetings scheduled right now.</p>`;
-        return;
-      }
-
-      container.innerHTML = '';
-      meetings.forEach(m => {
-        const formattedDate = m.scheduled_date ? new Date(m.scheduled_date).toLocaleString() : 'Immediate / TBD';
-        container.innerHTML += `
-          <div class="meeting-card-public">
-            <h3>${m.title}</h3>
-            <div class="meta-info">📅 <strong>Scheduled Time:</strong> ${formattedDate} &nbsp;|&nbsp; 👤 <strong>Host:</strong> Principal</div>
-            <label style="margin-top:8px;">Agenda Points:</label>
-            <div class="agenda-box">${m.agenda_points || 'No agenda specified.'}</div>
-            <a href="${m.meet_link}" target="_blank" class="join-btn">🔗 Join Google Meet Now</a>
-          </div>
-        `;
-      });
-    }
-
-    // Initialize display
-    renderPublicBoard();
-  </script>
-</body>
-</html>
